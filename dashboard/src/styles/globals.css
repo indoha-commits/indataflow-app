@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* @tailwindcss v4 @theme directive - valid Tailwind CSS syntax */
+@theme {
+  /* Color Tokens */
+  --color-background-dark: #010617;
+  --color-background-darker: #0A0D3B;
+  --color-accent-cyan: #4BE0C1;
+  --color-accent-blue: #2C3BFF;
+  --color-success: #4BE0C1;
+  --color-warning: #FFA940;
+  --color-error: #FF4D4F;
+  
+  /* Typography */
+  --font-family-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-family-display: "Poppins", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    /* @tailwindcss @apply directive */
+    @apply border-slate-700;
+  }
+
+  body {
+    /* @tailwindcss @apply directive */
+    @apply bg-[#010617] text-white;
+    font-family: var(--font-family-sans);
+  }
+
+  h1 {
+    font-family: var(--font-family-display);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-family: var(--font-family-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-family: var(--font-family-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  p {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+}
+
+@layer utilities {
+  .bg-gradient-radial {
+    background: radial-gradient(ellipse at center, #0A0D3B 0%, #010617 50%, #0A0D3B 100%);
+  }
+}
