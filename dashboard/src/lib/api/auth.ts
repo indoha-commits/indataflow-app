@@ -1,43 +1,54 @@
 /**
- * Auth API endpoints
+ * Auth API endpoints - Updated for secure auth service
  */
 
-import apiClient, { extractData, setAuthToken, setAuthUser } from '../api-client';
+import apiClient, { extractData } from '../api-client';
 import { AuthUser, LoginRequest, LoginResponse } from '../../types/auth';
+import { logger } from '../../utils/logger';
+import { authService } from '../../services/auth.service';
 
 export const authApi = {
   /**
    * Login with email and password
    */
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const response = await apiClient.post<{ success: boolean; data: LoginResponse['data'] }>(
-      '/auth/login',
-      credentials
-    );
-    
-    const data = extractData(response);
-    
-    // Store token and user
-    if (data.access_token) {
-      setAuthToken(data.access_token);
-      setAuthUser(data.user);
+    try {
+      logger.debug('Auth API login attempt', { email: credentials.email }, 'AUTH_API');
+      
+      const response = await apiClient.post<{ success: boolean; data: LoginResponse['data'] }>(
+        '/auth/login',
+        credentials
+      );
+      
+      const data = extractData(response);
+      
+      logger.info('Auth API login successful', { userId: data.user.id }, 'AUTH_API');
+      
+      return { success: true, data };
+    } catch (error) {
+      logger.error('Auth API login failed', error, 'AUTH_API');
+      throw error;
     }
-    
-    return { success: true, data };
   },
 
   /**
    * Get current authenticated user
    */
   async getMe(): Promise<AuthUser> {
-    const response = await apiClient.get<{ success: boolean; data: { user: AuthUser } }>(
-      '/auth/me'
-    );
-    
-    const data = extractData(response);
-    setAuthUser(data.user);
-    
-    return data.user;
+    try {
+      const response = await apiClient.get<{ success: boolean; data: { user: AuthUser } }>(
+        '/auth/me'
+      );
+      
+      const data = extractData(response);
+      
+      logger.debug('Auth API user profile fetched', { userId: data.user.id }, 'AUTH_API');
+      
+      return data.user;
+    } catch (error) {
+      logger.error('Auth API user profile fetch failed', error, 'AUTH_API');
+      throw error;
+    }
   },
 
   /**
@@ -45,11 +56,15 @@ export const authApi = {
    */
   async logout(): Promise<void> {
     try {
-      await apiClient.post('/auth/logout');
-    } finally {
-      // Always clear local storage, even if API call fails
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('auth_user');
+      logger.debug('Auth API logout attempt', {}, 'AUTH_API');
+      
+      if (authService.getToken()) {
+        await apiClient.post('/auth/logout');
+      }
+      
+      logger.info('Auth API logout successful', {}, 'AUTH_API');
+    } catch (error) {
+      logger.warn('Auth API logout failed, but continuing with local cleanup', error, 'AUTH_API');
     }
   },
 };

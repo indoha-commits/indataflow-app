@@ -1,0 +1,217 @@
+name: Dashboard CI/CD Pipeline
+
+on:
+  push:
+    paths:
+      - 'dashboard/**'
+      - '.github/workflows/app-ci.yml'
+  pull_request:
+    paths:
+      - 'dashboard/**'
+      - '.github/workflows/app-ci.yml'
+
+env:
+  NODE_VERSION: '20'
+  CI: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    name: 'Lint & Format Check'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./dashboard
+        run: npm ci
+
+      - name: Run ESLint
+        working-directory: ./dashboard
+        run: npm run lint
+
+      - name: Check Prettier formatting
+        working-directory: ./dashboard
+        run: npm run format:check
+
+  type-check:
+    runs-on: ubuntu-latest
+    name: 'TypeScript Type Check'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./dashboard
+        run: npm ci
+
+      - name: Run TypeScript compiler
+        working-directory: ./dashboard
+        run: npm run type-check
+
+  test:
+    runs-on: ubuntu-latest
+    name: 'Unit & Integration Tests'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./dashboard
+        run: npm ci
+
+      - name: Run tests with coverage
+        working-directory: ./dashboard
+        run: npm run test:coverage
+
+      - name: Upload coverage reports
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./dashboard/coverage/lcov.info
+          directory: ./dashboard/coverage
+          flags: dashboard
+          name: dashboard-coverage
+
+  security:
+    runs-on: ubuntu-latest
+    name: 'Security Audit'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./dashboard
+        run: npm ci
+
+      - name: Run npm audit
+        working-directory: ./dashboard
+        run: npm audit --audit-level high
+
+      - name: Run dependency check
+        working-directory: ./dashboard
+        run: npx better-npm-audit audit
+
+  build:
+    runs-on: ubuntu-latest
+    name: 'Build Application'
+    needs: [lint, type-check, test, security]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./dashboard
+        run: npm ci
+
+      - name: Build application
+        working-directory: ./dashboard
+        run: npm run build
+        env:
+          VITE_BACKEND_URL: ${{ secrets.VITE_BACKEND_URL || 'https://api.indataflow.com' }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: dashboard-build
+          path: dashboard/dist
+          retention-days: 30
+
+      - name: Check build size
+        working-directory: ./dashboard
+        run: |
+          echo "Build size analysis:"
+          du -sh dist/
+          find dist/ -name "*.js" -exec ls -lh {} \; | head -10
+
+  deploy-staging:
+    runs-on: ubuntu-latest
+    name: 'Deploy to Staging'
+    needs: [build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: staging
+    
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: dashboard-build
+          path: ./dist
+
+      - name: Deploy to staging
+        run: |
+          echo "🚀 Deploying to staging environment..."
+          echo "Build artifacts ready at: ./dist"
+          # Placeholder for actual deployment (Vercel, Netlify, AWS S3, etc.)
+          # Example: npx vercel --prod --token ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Run smoke tests
+        run: |
+          echo "🔍 Running smoke tests on staging..."
+          # Placeholder for smoke tests
+          # curl -f https://staging.indataflow.com/health || exit 1
+
+  summary:
+    runs-on: ubuntu-latest
+    name: 'CI/CD Summary'
+    needs: [lint, type-check, test, security, build]
+    if: always()
+    
+    steps:
+      - name: Generate summary
+        run: |
+          echo "## 🎯 Dashboard CI/CD Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Lint & Format | ${{ needs.lint.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Type Check | ${{ needs.type-check.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Tests | ${{ needs.test.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Security | ${{ needs.security.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build | ${{ needs.build.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ "${{ needs.lint.result }}" == "success" ] && [ "${{ needs.type-check.result }}" == "success" ] && [ "${{ needs.test.result }}" == "success" ] && [ "${{ needs.security.result }}" == "success" ] && [ "${{ needs.build.result }}" == "success" ]; then
+            echo "### 🎉 All checks passed! Dashboard is ready for deployment." >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ⚠️ Some checks failed. Please review the errors above." >> $GITHUB_STEP_SUMMARY
+          fi

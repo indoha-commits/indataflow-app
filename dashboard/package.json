@@ -1,7 +1,8 @@
 {
-      "name": "InDataFlow Dashboard UI",
-      "version": "0.1.0",
+      "name": "indataflow-dashboard",
+      "version": "1.0.0",
       "private": true,
+      "type": "module",
       "dependencies": {
             "@radix-ui/react-accordion": "^1.2.3",
             "@radix-ui/react-alert-dialog": "^1.1.6",
@@ -33,7 +34,7 @@
             "@types/react-window": "^1.8.8",
             "axios": "^1.13.2",
             "class-variance-authority": "^0.7.1",
-            "clsx": "*",
+            "clsx": "^2.1.1",
             "cmdk": "^1.1.1",
             "embla-carousel-react": "^8.6.0",
             "input-otp": "^1.4.2",
@@ -42,22 +43,58 @@
             "react": "^18.3.1",
             "react-day-picker": "^8.10.1",
             "react-dom": "^18.3.1",
+            "react-error-boundary": "^4.1.2",
             "react-hook-form": "^7.55.0",
             "react-resizable-panels": "^2.1.7",
             "react-window": "^2.2.3",
             "recharts": "^2.15.2",
             "sonner": "^2.0.3",
-            "tailwind-merge": "*",
-            "tailwindcss": "*",
-            "vaul": "^1.1.2"
+            "tailwind-merge": "^2.5.4",
+            "tailwindcss": "^3.4.16",
+            "vaul": "^1.1.2",
+            "zod": "^3.24.1"
       },
       "devDependencies": {
-            "@types/node": "^20.10.0",
-            "@vitejs/plugin-react-swc": "^3.10.2",
-            "vite": "6.3.5"
+            "@eslint/js": "^9.18.0",
+            "@testing-library/jest-dom": "^6.6.3",
+            "@testing-library/react": "^16.1.0",
+            "@testing-library/user-event": "^14.5.2",
+            "@types/node": "^20.17.10",
+            "@types/react": "^18.3.17",
+            "@types/react-dom": "^18.3.5",
+            "@typescript-eslint/eslint-plugin": "^8.18.2",
+            "@typescript-eslint/parser": "^8.18.2",
+            "@vitejs/plugin-react-swc": "^4.0.2",
+            "autoprefixer": "^10.4.20",
+            "better-npm-audit": "^3.11.0",
+            "eslint": "^9.18.0",
+            "eslint-plugin-react-hooks": "^5.1.0",
+            "eslint-plugin-react-refresh": "^0.4.16",
+            "jsdom": "^25.0.1",
+            "msw": "^2.7.0",
+            "postcss": "^8.5.2",
+            "prettier": "^3.4.2",
+            "typescript": "^5.7.3",
+            "vite": "^6.0.5",
+            "vitest": "^2.1.8"
       },
       "scripts": {
             "dev": "vite",
-            "build": "vite build"
+            "build": "tsc -b && vite build",
+            "preview": "vite preview",
+            "type-check": "tsc --noEmit",
+            "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+            "lint:fix": "eslint . --ext ts,tsx --fix",
+            "format": "prettier --write \"src/**/*.{ts,tsx,json,css,md}\"",
+            "format:check": "prettier --check \"src/**/*.{ts,tsx,json,css,md}\"",
+            "test": "vitest",
+            "test:ui": "vitest --ui",
+            "test:coverage": "vitest run --coverage",
+            "audit": "npm audit --audit-level high",
+            "audit:fix": "npm audit fix"
+      },
+      "engines": {
+            "node": ">=20.0.0",
+            "npm": ">=10.0.0"
       }
 }
